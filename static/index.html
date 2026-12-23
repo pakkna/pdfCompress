@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Techbro Bulk PDF Compressor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+    };
+    (function () {
+      const saved = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
+</head>
+
+<body class="min-h-full bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors">
+  <div class="max-w-5xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+    <!-- Header -->
+    <header class="flex items-center justify-between gap-4 mb-8">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span
+            class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-indigo-600 text-white font-bold text-sm shadow-sm">
+            PDF
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Techbro Bulk PDF Compressor</h1>
+        </div>
+        <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
+          Compress an entire folder of PDFs to a target KB size and download them in one ZIP.
+        </p>
+      </div>
+      <button id="themeToggle" type="button" aria-label="Toggle dark mode"
+        class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <span id="themeIcon">🌙</span>
+        <span class="hidden sm:inline" id="themeLabel">Dark</span>
+      </button>
+    </header>
+
+    <!-- Upload & Settings Card -->
+    <section
+      class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 mb-6">
+      <!-- Dropzone -->
+      <div id="dropZone"
+        class="relative flex flex-col items-center justify-center text-center rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/40 px-6 py-10 transition hover:border-indigo-400 dark:hover:border-indigo-500">
+        <svg class="w-11 h-11 text-indigo-500 mb-3" fill="none" stroke="currentColor" stroke-width="1.6"
+          viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M3 7.5A2.5 2.5 0 015.5 5h4.379a2.5 2.5 0 011.768.732l1.121 1.121A2.5 2.5 0 0014.536 7.5H18.5A2.5 2.5 0 0121 10v7.5a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 17.5V7.5z" />
+        </svg>
+        <p class="text-base font-semibold text-slate-800 dark:text-slate-100">
+          Drag &amp; drop a folder or PDF files here
+        </p>
+        <p class="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+          Non-PDF files are ignored automatically. Folder structure is preserved in the ZIP.
+        </p>
+
+        <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+          <button id="selectFolderBtn" type="button"
+            class="px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+            Select Folder
+          </button>
+          <button id="selectFilesBtn" type="button"
+            class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-sm font-medium transition cursor-pointer">
+            Select PDF Files
+          </button>
+          <button id="clearSelectionBtn" type="button"
+            class="hidden px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition">
+            Clear
+          </button>
+        </div>
+
+        <input id="folderInput" type="file" webkitdirectory directory multiple class="hidden" />
+        <input id="filesInput" type="file" accept=".pdf,application/pdf" multiple class="hidden" />
+      </div>
+
+      <!-- Selection Summary -->
+      <div id="selectionSummary"
+        class="hidden mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-900 px-4 py-3 text-sm">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span><strong id="selectedCount">0</strong> PDF(s) selected</span>
+          <span class="text-slate-400">•</span>
+          <span>Total size: <strong id="selectedSize">0 KB</strong></span>
+          <span id="ignoredNotice" class="hidden text-xs text-slate-500 dark:text-slate-400"></span>
+        </div>
+        <span id="limitWarning" class="hidden text-xs font-medium text-rose-600 dark:text-rose-400"></span>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="mt-6 flex flex-wrap items-center gap-3">
+        <button id="startBtn" type="button" disabled
+          class="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 disabled:text-slate-500 text-white text-sm font-semibold shadow-sm transition cursor-pointer disabled:cursor-not-allowed">
+          Compress PDFs
+        </button>
+        <button id="cancelBtn" type="button"
+          class="hidden px-4 py-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+          Cancel
+        </button>
+        <span id="statusMessage" class="text-sm text-slate-600 dark:text-slate-400"></span>
+      </div>
+    </section>
+
+    <!-- Progress & Summary Section -->
+    <section id="progressSection"
+      class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+        <h2 class="text-base font-semibold" id="progressHeading">Preparing upload...</h2>
+        <span class="text-sm font-medium text-slate-600 dark:text-slate-400" id="progressCounter">0 of 0
+          completed</span>
+      </div>
+
+      <div class="w-full h-3 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+        <div id="progressBar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 0%"></div>
+      </div>
+
+      <!-- Completion Summary + Download -->
+      <div id="summaryBanner"
+        class="hidden mt-5 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="grid grid-cols-3 gap-4 text-sm">
+          <div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Original</p>
+            <p class="font-semibold" id="summaryOriginal">-</p>
+          </div>
+          <div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Compressed</p>
+            <p class="font-semibold" id="summaryCompressed">-</p>
+          </div>
+          <div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Total Saved</p>
+            <p class="font-semibold text-emerald-700 dark:text-emerald-400" id="summarySaved">-</p>
+          </div>
+        </div>
+        <button id="downloadZipBtn" type="button"
+          class="px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer shrink-0">
+          Download ZIP
+        </button>
+      </div>
+    </section>
+
+    <!-- File List Table -->
+    <section id="fileListSection"
+      class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden mb-6">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr
+              class="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <th class="py-3 px-4 font-semibold">File</th>
+              <th class="py-3 px-4 font-semibold text-right">Original</th>
+              <th class="py-3 px-4 font-semibold text-right">New Size</th>
+              <th class="py-3 px-4 font-semibold text-right">Saved</th>
+              <th class="py-3 px-4 font-semibold">Status</th>
+            </tr>
+          </thead>
+          <tbody id="fileTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Privacy Note -->
+    <footer class="text-center text-xs text-slate-500 dark:text-slate-400 space-y-1">
+      <p>
+        <strong>Privacy:</strong> No data is stored permanently. All uploaded PDFs and temporary files are deleted
+        immediately after your ZIP is sent (or automatically after <span id="ttlMinutes">15</span> minutes).
+      </p>
+      <p id="limitsFooter">Limits: max 10 files per batch.</p>
+      <p class="pt-1 text-slate-600 dark:text-slate-400">Developed by <span
+          class="font-medium text-slate-800 dark:text-slate-200">Sukanto Mukherjee</span></p>
+    </footer>
+  </div>
+
+  <script src="/static/app.js?v=7"></script>
+</body>
+
+</html>

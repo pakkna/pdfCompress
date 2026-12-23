@@ -1,0 +1,17 @@
+services:
+  pdf-compressor:
+    build: .
+    container_name: pdf-compressor
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - MAX_FILES_PER_BATCH=10
+      - MAX_FILE_SIZE_MB=50
+      - MAX_WORKERS=4
+      - JOB_TTL_SECONDS=900
+      - PANEL_DEFAULT_TARGET_KB=65
+      - PANEL_DEFAULT_MIN_KB=55
+      - PANEL_SKIP_MAX_KB=80
+      - PANEL_MAX_WORKERS=8
